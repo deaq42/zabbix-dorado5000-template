@@ -1,0 +1,1329 @@
+zabbix_export:
+  version: '6.0'
+  groups:
+    - uuid: 7e37330b5a144b1585fc0dd3614e0d92
+      name: Templates/SAN
+  templates:
+    - uuid: 29272a18d3ac4474ab658f72baf67c32
+      template: Huawei OceanStor Dorado 5000 by REST RU
+      name: Huawei OceanStor Dorado 5000 по REST (RU)
+      description: Huawei OceanStor Dorado 5000 V6 monitoring through the DeviceManager REST API. Built for Zabbix 6.0.48.
+      groups:
+        - name: Templates/SAN
+      items:
+        - uuid: e5336a99d5b940b08cb66002a13fbf97
+          name: 'Dorado: Сбор данных через REST API'
+          type: SCRIPT
+          key: dorado.rest.get
+          delay: '{$DORADO.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          params: |
+            var result = {available: 0};
+            var errors = [];
+            var sessionUrl = '';
+            var performancePath = '';
+            var request;
+
+            function call(method, url, body) {
+                var response;
+                try {
+                    response = request[method](url, body);
+                } catch (error) {
+                    throw 'HTTPS request failed';
+                }
+
+                var status = request.getStatus();
+                if (status < 200 || status >= 300) {
+                    throw 'HTTP ' + status;
+                }
+                if (method === 'delete' && (status === 204 || !response)) {
+                    return;
+                }
+
+                var envelope;
+                try {
+                    envelope = JSON.parse(response);
+                } catch (error) {
+                    throw 'invalid JSON';
+                }
+                var code = envelope && envelope.error && envelope.error.code;
+                if (code !== 0 && code !== '0') {
+                    if (/^-?\d+$/.test(String(code))) {
+                        throw 'API code ' + code;
+                    }
+                    throw 'missing API error code';
+                }
+                return envelope.data;
+            }
+
+            function readSection(label, collect) {
+                try {
+                    return collect();
+                } catch (error) {
+                    errors.push(label + ': ' + (typeof error === 'string' ? error : 'unexpected response'));
+                }
+            }
+
+            function number(value, lower, upper) {
+                if (!/^\d+(?:\.\d+)?$/.test(String(value))) {
+                    return undefined;
+                }
+                var parsed = Number(value);
+                if (isFinite(parsed) && parsed >= lower && (upper === undefined || parsed <= upper)) {
+                    return parsed;
+                }
+            }
+
+            function bytes(value, sectorSize) {
+                var sectors = number(value, 0);
+                if (sectors !== undefined) {
+                    return sectors * sectorSize;
+                }
+            }
+
+            function object(value) {
+                return value !== null && typeof value === 'object' && !Array.isArray(value);
+            }
+
+            function states(row) {
+                var health = number(row.HEALTHSTATUS, 0);
+                var running = number(row.RUNNINGSTATUS, 0);
+                if (health === undefined || running === undefined) {
+                    throw 'missing health or running status';
+                }
+                return {health: health, running: running};
+            }
+
+            function label(value) {
+                return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+            }
+
+            function list(path) {
+                var rows = call('get', sessionUrl + path);
+                if (rows === undefined || rows === null) {
+                    return [];
+                }
+                if (!Array.isArray(rows)) {
+                    throw 'expected a list';
+                }
+                return rows;
+            }
+
+            function paged(path, pageSize) {
+                var rows = [];
+                var previousPage = '';
+                for (var start = 0; start < pageSize * 40; start += pageSize) {
+                    var page = list(path + '?range=[' + start + '-' + (start + pageSize) + ']');
+                    if (page.length > pageSize) {
+                        throw 'response exceeds page size';
+                    }
+                    var signature = JSON.stringify(page);
+                    if (signature === previousPage) {
+                        throw 'repeated page';
+                    }
+                    rows = rows.concat(page);
+                    if (page.length < pageSize) {
+                        return rows;
+                    }
+                    previousPage = signature;
+                }
+                throw 'pagination limit reached';
+            }
+
+            function inventory(rows, metricFields) {
+                var data = {discovery: [], by_id: Object.create(null)};
+                rows.forEach(function (row) {
+                    var id = object(row) && label(row.ID);
+                    if (!id) {
+                        throw 'missing object ID';
+                    }
+                    var key = encodeURIComponent(id);
+                    if (data.by_id[key]) {
+                        throw 'duplicate object ID';
+                    }
+                    data.discovery.push({
+                        '{#DORADO.ID}': key,
+                        '{#DORADO.NAME}': (label(row.NAME) || label(row.LOCATION) || id).slice(0, 100)
+                    });
+                    data.by_id[key] = metricFields(row);
+                });
+                return data;
+            }
+
+            function system() {
+                var row = call('get', sessionUrl + 'system/');
+                if (!object(row)) {
+                    throw 'expected a system object';
+                }
+                var data = states(row);
+                var sectorSize = number(row.SECTORSIZE, 1) || 512;
+                data.name = label(row.NAME) || undefined;
+                data.model = label(row.productModeString) || label(row.PRODUCTMODE) || undefined;
+                data.firmware = label(row.pointRelease) || label(row.PRODUCTVERSION) || undefined;
+                data.total = bytes(row.TOTALCAPACITY, sectorSize);
+                data.used = bytes(row.USEDCAPACITY, sectorSize);
+                return data;
+            }
+
+            function controller(row) {
+                var data = states(row);
+                data.cpu = number(row.CPUUSAGE, 0, 100);
+                data.memory = number(row.MEMORYUSAGE, 0, 100);
+                data.temperature = number(row.TEMPERATURE, 1);
+                return data;
+            }
+
+            function disk(row) {
+                var data = states(row);
+                data.temperature = number(row.TEMPERATURE, 1);
+                data.wear = number(row.ABRASIONRATE, 0, 100);
+                return data;
+            }
+
+            function pool(row) {
+                var data = states(row);
+                data.total = bytes(row.USERTOTALCAPACITY, 512);
+                data.free = bytes(row.USERFREECAPACITY, 512);
+                data.used = bytes(row.USERCONSUMEDCAPACITY, 512);
+                data.used_pct = number(row.USERCONSUMEDCAPACITYPERCENTAGE, 0, 100);
+
+                if (data.used === undefined && data.total >= data.free) {
+                    data.used = data.total - data.free;
+                }
+                if (data.used_pct === undefined && data.total > 0 && data.used <= data.total) {
+                    data.used_pct = 100 * data.used / data.total;
+                }
+                return data;
+            }
+
+            function alarms() {
+                var rows = paged('alarm/currentalarm', 250);
+                var data = {total: rows.length, critical: 0, major: 0, warning: 0, unknown: 0, details: ''};
+                var levels = {2: 'info', 3: 'warning', 5: 'major', 6: 'critical'};
+                var details = [];
+                rows.forEach(function (row) {
+                    if (!object(row)) {
+                        throw 'invalid alarm record';
+                    }
+                    var severity = levels[number(row.level, 0)] || 'unknown';
+                    if (severity !== 'info') {
+                        data[severity]++;
+                        var message = label(row.name) || label(row.description) || 'Unnamed alarm';
+                        details.push({
+                            severity: severity,
+                            text: [severity, label(row.sequence) || label(row.id), message, label(row.location)]
+                                .filter(Boolean).join(' | ').replace(/[\r\n]+/g, ' ').slice(0, 350)
+                        });
+                    }
+                });
+                var order = {critical: 0, major: 1, warning: 2, unknown: 3};
+                details.sort(function (a, b) { return order[a.severity] - order[b.severity]; });
+                data.details = details.slice(0, 35).map(function (alarm) { return alarm.text; }).join('\n');
+                if (details.length > 35) {
+                    data.details += '\nAdditional alarms: ' + (details.length - 35);
+                }
+                data.details = data.details || 'No warning, major, critical or unknown alarms';
+                return data;
+            }
+
+            function poolPerformance(row) {
+                var query = '?CMO_STATISTIC_UUID=' + encodeURIComponent((label(row.TYPE) || '216') + ':' + label(row.ID))
+                    + '&CMO_STATISTIC_DATA_ID_LIST=21,22,370';
+                var response;
+
+                if (!performancePath) {
+                    performancePath = 'performance_statistic/cur_statistic_data';
+                    try {
+                        response = call('get', sessionUrl + performancePath + query);
+                    } catch (error) {
+                        performancePath = 'performace_statistic/cur_statistic_data';
+                        response = call('get', sessionUrl + performancePath + query);
+                    }
+                } else {
+                    response = call('get', sessionUrl + performancePath + query);
+                }
+
+                var sample = Array.isArray(response) ? response[0] : response;
+                if (!object(sample)) {
+                    throw 'no sample';
+                }
+                var ids = label(sample.CMO_STATISTIC_DATA_ID_LIST).split(',');
+                var values = label(sample.CMO_STATISTIC_DATA_LIST).split(',');
+                if (ids.length !== values.length) {
+                    throw 'mismatched counter IDs and values';
+                }
+
+                var counters = {};
+                ids.forEach(function (id, index) {
+                    counters[id.trim()] = number(values[index].trim(), 0);
+                });
+                return counters;
+            }
+
+            try {
+                var params = JSON.parse(value);
+                var url = label(params.url).replace(/\/+$/, '');
+                if (!/^https:\/\/(?:\[[0-9a-f:.]+\]|[a-z0-9_.-]+)(?::\d+)?$/i.test(url)) {
+                    throw 'set DORADO.URL to the HTTPS address of DeviceManager';
+                }
+                if (!params.username || !params.password || !/^\d+$/.test(params.scope)) {
+                    throw 'set DORADO.USER, DORADO.PASSWORD and a numeric DORADO.SCOPE';
+                }
+                if (!/^[01]$/.test(params.verify) || !/^[01]$/.test(params.performance)) {
+                    throw 'set DORADO.TLS.VERIFY and DORADO.PERF.ENABLED to 0 or 1';
+                }
+
+                var verify = params.verify === '1';
+                request = new HttpRequest({SSLVerifyPeer: verify, SSLVerifyHost: verify});
+                request.addHeader('Content-Type: application/json');
+                request.addHeader('Accept: application/json');
+
+                var root = url + '/deviceManager/rest/';
+                var login = call('post', root + 'xxxxx/sessions', JSON.stringify({
+                    username: params.username, password: params.password, scope: params.scope
+                }));
+                if (!object(login) || !label(login.deviceid) || typeof login.iBaseToken !== 'string'
+                        || !login.iBaseToken || /[\r\n]/.test(login.iBaseToken)) {
+                    throw 'missing device ID or session token';
+                }
+                request.addHeader('iBaseToken: ' + login.iBaseToken);
+                sessionUrl = root + encodeURIComponent(label(login.deviceid)) + '/';
+
+                result.system = readSection('system', system);
+                result.available = result.system ? 1 : 0;
+                result.alarms = readSection('alarm/currentalarm', alarms);
+                result.controllers = readSection('controller', function () { return inventory(list('controller'), controller); });
+                result.disks = readSection('disk', function () { return inventory(list('disk'), disk); });
+                result.enclosures = readSection('enclosure', function () { return inventory(list('enclosure'), states); });
+
+                var pools;
+                result.pools = readSection('storagepool', function () {
+                    pools = paged('storagepool', 100);
+                    return inventory(pools, pool);
+                });
+
+                if (params.performance === '1' && result.pools) {
+                    pools.forEach(function (row) {
+                        var key = encodeURIComponent(label(row.ID));
+                        var counters = readSection('pool performance [' + key.slice(0, 64) + ']', function () {
+                            return poolPerformance(row);
+                        });
+                        if (counters) {
+                            var metrics = result.pools.by_id[key];
+                            metrics.bandwidth = counters[21];
+                            metrics.iops = counters[22];
+                            if (counters[370] !== undefined) {
+                                metrics.latency = counters[370] / 1000;
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                errors.push('login: ' + (typeof error === 'string' ? error : 'invalid script parameters'));
+            } finally {
+                if (sessionUrl) {
+                    readSection('logout', function () { call('delete', sessionUrl + 'sessions'); });
+                }
+            }
+
+            result.error = errors.length ? errors.slice(0, 20).join('\n') : 'OK';
+            return JSON.stringify(result);
+          timeout: 30s
+          description: Opens one DeviceManager session, collects the data, then closes the session.
+          parameters:
+            - name: url
+              value: '{$DORADO.URL}'
+            - name: username
+              value: '{$DORADO.USER}'
+            - name: password
+              value: '{$DORADO.PASSWORD}'
+            - name: scope
+              value: '{$DORADO.SCOPE}'
+            - name: verify
+              value: '{$DORADO.TLS.VERIFY}'
+            - name: performance
+              value: '{$DORADO.PERF.ENABLED}'
+          tags:
+            - tag: component
+              value: api
+        - uuid: 155ac6e8c2884d6391e3db67202da7a1
+          name: 'Dorado: Доступность REST API'
+          type: DEPENDENT
+          key: dorado.api.available
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: '0'
+          valuemap:
+            name: Dorado REST API availability
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.available
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: api
+          triggers:
+            - uuid: a29782eb07aa4c058bd20a9a229b370a
+              expression: count(/Huawei OceanStor Dorado 5000 by REST RU/dorado.api.available,#2,"eq","0")=2 or nodata(/Huawei
+                OceanStor Dorado 5000 by REST RU/dorado.api.available,{$DORADO.NODATA})=1
+              name: 'Dorado: REST API недоступен'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+              description: Two consecutive errors or no collector data within the configured interval. See REST collection
+                diagnostics.
+        - uuid: 75bbc3e581c948299a4976e8045a2c86
+          name: 'Dorado: Диагностика опроса REST API'
+          type: DEPENDENT
+          key: dorado.api.error
+          delay: '0'
+          history: 7d
+          value_type: TEXT
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.error
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: api
+          triggers:
+            - uuid: 55bf068a82754423be7ef3e9954b1588
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.api.error)<>"OK" and last(/Huawei OceanStor
+                Dorado 5000 by REST RU/dorado.api.available)=1
+              name: 'Dorado: Опрос REST API выполнен частично'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+              description: See the REST collection diagnostics item for the failed sections.
+        - uuid: f180b8976b1948738e42682e8f54a6bd
+          name: 'Dorado: Имя СХД'
+          type: DEPENDENT
+          key: dorado.system.name
+          delay: '0'
+          history: 7d
+          value_type: CHAR
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.name
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+        - uuid: d589073770d84652bc9685f80ca06603
+          name: 'Dorado: Модель СХД'
+          type: DEPENDENT
+          key: dorado.system.model
+          delay: '0'
+          history: 7d
+          value_type: CHAR
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.model
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+        - uuid: 60dd58851fb04b82aac6cccc13ce497f
+          name: 'Dorado: Версия прошивки СХД'
+          type: DEPENDENT
+          key: dorado.system.firmware
+          delay: '0'
+          history: 7d
+          value_type: CHAR
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.firmware
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+        - uuid: d80e9982ab434c6fb6d8fede38170cca
+          name: 'Dorado: Состояние СХД'
+          type: DEPENDENT
+          key: dorado.system.health
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: '0'
+          valuemap:
+            name: Dorado health status
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.health
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: 48e580559ef14134bd50babfde850569
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.system.health)<>1
+              name: 'Dorado: СХД сообщает об отклонении в состоянии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 0872d1e4adba4b43b030a68864d90a12
+          name: 'Dorado: Рабочий статус СХД'
+          type: DEPENDENT
+          key: dorado.system.running
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: '0'
+          valuemap:
+            name: Dorado running status
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.running
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: 29573b498e81434abd2f81aaaae5a166
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.system.running)<>1
+              name: 'Dorado: СХД вышла из штатного режима работы'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 15438f1dbaf64539a3479d7a84532697
+          name: 'Dorado: Общая ёмкость СХД'
+          type: DEPENDENT
+          key: dorado.system.capacity.total
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          units: B
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.total
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+        - uuid: c5506204ab0a490385ae31617f353603
+          name: 'Dorado: Занятая ёмкость СХД'
+          type: DEPENDENT
+          key: dorado.system.capacity.used
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          units: B
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.system.used
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: system
+        - uuid: f7ffcb39e4c54d8b9dd34c815280cdef
+          name: 'Dorado: Активные аварии'
+          type: DEPENDENT
+          key: dorado.alarm.count
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.total
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+        - uuid: e5479acee1fc4933b78d974d7f424f2f
+          name: 'Dorado: Критические аварии'
+          type: DEPENDENT
+          key: dorado.alarm.critical
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.critical
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+          triggers:
+            - uuid: 37c022c61c1145bd92775b11358b2875
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.alarm.critical)>0
+              name: 'Dorado: Есть критические аварии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+              description: See Active alarm details in Latest data for the IDs and locations.
+        - uuid: d31fb8fe46af4a9893393ce263dc977e
+          name: 'Dorado: Серьёзные аварии'
+          type: DEPENDENT
+          key: dorado.alarm.major
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.major
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+          triggers:
+            - uuid: cd88e9b84f1d493f97ee67fb8194a497
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.alarm.major)>0
+              name: 'Dorado: Есть серьёзные аварии'
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: availability
+              description: See Active alarm details in Latest data for the IDs and locations.
+        - uuid: 5b72409ba2bd475c9d0049d61e0d23b7
+          name: 'Dorado: Предупреждения СХД'
+          type: DEPENDENT
+          key: dorado.alarm.warning
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.warning
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+          triggers:
+            - uuid: 16ba54419d554476b3b6cfc6526aec79
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.alarm.warning)>0
+              name: 'Dorado: Есть предупреждения'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+              description: See Active alarm details in Latest data for the IDs and locations.
+        - uuid: 90e6a26421734dc2b0d04ae3571a3576
+          name: 'Dorado: Аварии с неизвестной серьёзностью'
+          type: DEPENDENT
+          key: dorado.alarm.unknown
+          delay: '0'
+          history: 30d
+          value_type: UNSIGNED
+          trends: 365d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.unknown
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+          triggers:
+            - uuid: d05cf05288074aec9e0dd69b8bb3a7f9
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.alarm.unknown)>0
+              name: 'Dorado: Есть аварии с неизвестной серьёзностью'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+              description: See Active alarm details in Latest data for the IDs and locations.
+        - uuid: 0744c492b3c34b2a8ff4dbfbfd539eda
+          name: 'Dorado: Сведения об активных авариях'
+          type: DEPENDENT
+          key: dorado.alarm.details
+          delay: '0'
+          history: 7d
+          value_type: TEXT
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.alarms.details
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: dorado.rest.get
+          tags:
+            - tag: component
+              value: alarms
+      discovery_rules:
+        - uuid: 731c4b419c734e78829e13c0c1468a82
+          name: 'Dorado: Обнаружение контроллеров'
+          type: DEPENDENT
+          key: dorado.controller.discovery
+          delay: '0'
+          lifetime: 7d
+          item_prototypes:
+            - uuid: e6b754e0ae3f42ebb49da83003422f79
+              name: 'Контроллер {#DORADO.NAME}: Состояние'
+              type: DEPENDENT
+              key: dorado.controller.health["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado health status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.controllers.by_id["{#DORADO.ID}"].health
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: controller
+            - uuid: db68697e4ab64cbdafc5bc8a14db4ad9
+              name: 'Контроллер {#DORADO.NAME}: Рабочий статус'
+              type: DEPENDENT
+              key: dorado.controller.running["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado running status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.controllers.by_id["{#DORADO.ID}"].running
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: controller
+            - uuid: 89a5e8a34eed401db238aff6728d0557
+              name: 'Контроллер {#DORADO.NAME}: Загрузка ЦП'
+              type: DEPENDENT
+              key: dorado.controller.cpu["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.controllers.by_id["{#DORADO.ID}"].cpu
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: controller
+            - uuid: 8dd474562dfa4e0bba1fa83eba9cf11a
+              name: 'Контроллер {#DORADO.NAME}: Использование памяти'
+              type: DEPENDENT
+              key: dorado.controller.memory["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.controllers.by_id["{#DORADO.ID}"].memory
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: controller
+            - uuid: eb0e5c7d3cb44aa18870772e2b0cc77a
+              name: 'Контроллер {#DORADO.NAME}: Температура'
+              type: DEPENDENT
+              key: dorado.controller.temperature["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: °C
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.controllers.by_id["{#DORADO.ID}"].temperature
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: controller
+          trigger_prototypes:
+            - uuid: 41efaf62350b413a904a1dd65e776ee8
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.controller.health["{#DORADO.ID}"])<>1
+              name: 'Dorado: Контроллер {#DORADO.NAME} — отклонение в состоянии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: 22701916613749ad952d0e81513246b9
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.controller.running["{#DORADO.ID}"])<>1
+                and last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.controller.running["{#DORADO.ID}"])<>2 and last(/Huawei
+                OceanStor Dorado 5000 by REST RU/dorado.controller.running["{#DORADO.ID}"])<>27
+              name: 'Dorado: Контроллер {#DORADO.NAME} — отклонение в рабочем статусе'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+          master_item:
+            key: dorado.rest.get
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.controllers.discovery
+              error_handler: DISCARD_VALUE
+        - uuid: 1762946917044fca94286dd68806e042
+          name: 'Dorado: Обнаружение дисков'
+          type: DEPENDENT
+          key: dorado.disk.discovery
+          delay: '0'
+          lifetime: 7d
+          item_prototypes:
+            - uuid: faaeff0ddb614a59a2fff66a0454d357
+              name: 'Диск {#DORADO.NAME}: Состояние'
+              type: DEPENDENT
+              key: dorado.disk.health["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado health status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.disks.by_id["{#DORADO.ID}"].health
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: disk
+            - uuid: e0b9495e06204484b23638f67253488b
+              name: 'Диск {#DORADO.NAME}: Рабочий статус'
+              type: DEPENDENT
+              key: dorado.disk.running["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado running status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.disks.by_id["{#DORADO.ID}"].running
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: disk
+            - uuid: 8c27a72001eb457b85ce85fa0b044a68
+              name: 'Диск {#DORADO.NAME}: Износ SSD'
+              type: DEPENDENT
+              key: dorado.disk.wear["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.disks.by_id["{#DORADO.ID}"].wear
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: disk
+            - uuid: b8e15860ae95475a80689109fe75ede4
+              name: 'Диск {#DORADO.NAME}: Температура'
+              type: DEPENDENT
+              key: dorado.disk.temperature["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: °C
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.disks.by_id["{#DORADO.ID}"].temperature
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: disk
+          trigger_prototypes:
+            - uuid: 4f69e77436734bf78f96d93aaa42a609
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.disk.health["{#DORADO.ID}"])<>1
+              name: 'Dorado: Диск {#DORADO.NAME} — отклонение в состоянии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: f0ca3b4031d94640ad4031cca575b5c4
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.disk.running["{#DORADO.ID}"])=0 or last(/Huawei
+                OceanStor Dorado 5000 by REST RU/dorado.disk.running["{#DORADO.ID}"])=28
+              name: 'Dorado: Диск {#DORADO.NAME} — отключение или неизвестный рабочий статус'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+          master_item:
+            key: dorado.rest.get
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.disks.discovery
+              error_handler: DISCARD_VALUE
+        - uuid: 1349537a7cd34be2a57f18f0d4b1f4c4
+          name: 'Dorado: Обнаружение полок'
+          type: DEPENDENT
+          key: dorado.enclosure.discovery
+          delay: '0'
+          lifetime: 7d
+          item_prototypes:
+            - uuid: 5be44695b999447c87caa9859f5d1021
+              name: 'Полка {#DORADO.NAME}: Состояние'
+              type: DEPENDENT
+              key: dorado.enclosure.health["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado health status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.enclosures.by_id["{#DORADO.ID}"].health
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: enclosure
+            - uuid: 25bc08a44e8a48dcb6a383b10491d988
+              name: 'Полка {#DORADO.NAME}: Рабочий статус'
+              type: DEPENDENT
+              key: dorado.enclosure.running["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado running status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.enclosures.by_id["{#DORADO.ID}"].running
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: enclosure
+          trigger_prototypes:
+            - uuid: 98646908acb24ea6bcffb5876732eaab
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.enclosure.health["{#DORADO.ID}"])<>1
+              name: 'Dorado: Полка {#DORADO.NAME} — отклонение в состоянии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: 1f0395c007df4717aba597f72600b4aa
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.enclosure.running["{#DORADO.ID}"])<>1
+                and last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.enclosure.running["{#DORADO.ID}"])<>2 and last(/Huawei
+                OceanStor Dorado 5000 by REST RU/dorado.enclosure.running["{#DORADO.ID}"])<>27
+              name: 'Dorado: Полка {#DORADO.NAME} — отклонение в рабочем статусе'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+          master_item:
+            key: dorado.rest.get
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.enclosures.discovery
+              error_handler: DISCARD_VALUE
+        - uuid: 5c00069d05cd406abd600332efc7c5ad
+          name: 'Dorado: Обнаружение пулов хранения'
+          type: DEPENDENT
+          key: dorado.pool.discovery
+          delay: '0'
+          lifetime: 7d
+          item_prototypes:
+            - uuid: 2eb3fccd22eb4cddb8a4567e77d3989e
+              name: 'Пул хранения {#DORADO.NAME}: Состояние'
+              type: DEPENDENT
+              key: dorado.pool.health["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado health status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].health
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: 2f4cb582ecb44926b3871adc1489ddb4
+              name: 'Пул хранения {#DORADO.NAME}: Рабочий статус'
+              type: DEPENDENT
+              key: dorado.pool.running["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: '0'
+              valuemap:
+                name: Dorado running status
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].running
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: 3ff43769199e43f1b093860a0db52206
+              name: 'Пул хранения {#DORADO.NAME}: Общая ёмкость'
+              type: DEPENDENT
+              key: dorado.pool.total["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: 365d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].total
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: dcb1dbcb34354218b4721358e284af3b
+              name: 'Пул хранения {#DORADO.NAME}: Свободная ёмкость'
+              type: DEPENDENT
+              key: dorado.pool.free["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: 365d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].free
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: c77490359f024997a1747d622394e34a
+              name: 'Пул хранения {#DORADO.NAME}: Занятая ёмкость'
+              type: DEPENDENT
+              key: dorado.pool.used["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: UNSIGNED
+              trends: 365d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].used
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: 62b8775b394944f38e3113a289d0de70
+              name: 'Пул хранения {#DORADO.NAME}: Заполнение'
+              type: DEPENDENT
+              key: dorado.pool.used_pct["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].used_pct
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: 2b6da827cba14a688cbc091c38b0146d
+              name: 'Пул хранения {#DORADO.NAME}: Операции ввода-вывода в секунду'
+              type: DEPENDENT
+              key: dorado.pool.iops["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: '!IOPS'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].iops
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: 5e085d71455b44049907150171b6d5d0
+              name: 'Пул хранения {#DORADO.NAME}: Пропускная способность ввода-вывода'
+              type: DEPENDENT
+              key: dorado.pool.bandwidth["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: MB/s
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].bandwidth
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+            - uuid: aee0a30423894a3fbec25dc4aaf6d3b3
+              name: 'Пул хранения {#DORADO.NAME}: Средняя задержка ввода-вывода'
+              type: DEPENDENT
+              key: dorado.pool.latency["{#DORADO.ID}"]
+              delay: '0'
+              history: 30d
+              value_type: FLOAT
+              trends: 365d
+              units: ms
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pools.by_id["{#DORADO.ID}"].latency
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: dorado.rest.get
+              tags:
+                - tag: component
+                  value: pool
+          trigger_prototypes:
+            - uuid: 8d0f9384e7c04341a373d10117154610
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.pool.health["{#DORADO.ID}"])<>1
+              name: 'Dorado: Пул хранения {#DORADO.NAME} — отклонение в состоянии'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: dd1971ed80a847e2acdb504599df3e09
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.pool.running["{#DORADO.ID}"])=0 or last(/Huawei
+                OceanStor Dorado 5000 by REST RU/dorado.pool.running["{#DORADO.ID}"])=28
+              name: 'Dorado: Пул хранения {#DORADO.NAME} — отключение или неизвестный рабочий статус'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: be229fbb6af644b89c85534d20630129
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.pool.used_pct["{#DORADO.ID}"])>={$DORADO.POOL.USED.WARN}
+                and last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.pool.used_pct["{#DORADO.ID}"])<{$DORADO.POOL.USED.HIGH}
+              name: 'Dorado: Пул хранения {#DORADO.NAME} — заполнение достигло {$DORADO.POOL.USED.WARN}%'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+            - uuid: 0b750662aa6b490ea7d0335bef5ecc5b
+              expression: last(/Huawei OceanStor Dorado 5000 by REST RU/dorado.pool.used_pct["{#DORADO.ID}"])>={$DORADO.POOL.USED.HIGH}
+              name: 'Dorado: Пул хранения {#DORADO.NAME} — заполнение достигло {$DORADO.POOL.USED.HIGH}%'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: capacity
+          master_item:
+            key: dorado.rest.get
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pools.discovery
+              error_handler: DISCARD_VALUE
+      tags:
+        - tag: class
+          value: storage
+        - tag: target
+          value: huawei-dorado
+      macros:
+        - macro: '{$DORADO.URL}'
+          description: HTTPS management address with port, for example https://dorado.example.net:8088.
+          value: ''
+        - macro: '{$DORADO.USER}'
+          description: DeviceManager user with read permissions for the polled resources.
+          value: ''
+        - macro: '{$DORADO.PASSWORD}'
+          description: DeviceManager password. Set a Secret text value on the host.
+          type: SECRET_TEXT
+        - macro: '{$DORADO.SCOPE}'
+          description: DeviceManager authentication scope. 0 is a local account.
+          value: '0'
+        - macro: '{$DORADO.TLS.VERIFY}'
+          description: Set to 1 to verify the certificate and hostname, or 0 to disable verification.
+          value: '1'
+        - macro: '{$DORADO.INTERVAL}'
+          description: Interval between REST polls.
+          value: 2m
+        - macro: '{$DORADO.NODATA}'
+          description: No-data threshold. Keep it longer than the poll interval.
+          value: 10m
+        - macro: '{$DORADO.PERF.ENABLED}'
+          description: Set to 1 to collect IOPS, bandwidth and latency for storage pools.
+          value: '0'
+        - macro: '{$DORADO.POOL.USED.WARN}'
+          description: Warning threshold for pool utilization (%).
+          value: '80'
+        - macro: '{$DORADO.POOL.USED.HIGH}'
+          description: High threshold for pool utilization (%).
+          value: '90'
+      valuemaps:
+        - uuid: db99012fb42d464b94a2f8ab1664ccda
+          name: Dorado REST API availability
+          mappings:
+            - value: '0'
+              newvalue: Unavailable
+            - value: '1'
+              newvalue: Available
+        - uuid: 2e1465c155e34a0b8ebfd10ed7194a3b
+          name: Dorado health status
+          mappings:
+            - value: '0'
+              newvalue: Unknown
+            - value: '1'
+              newvalue: Normal
+            - value: '2'
+              newvalue: Fault
+            - value: '3'
+              newvalue: About to fail
+            - value: '4'
+              newvalue: Partially broken
+            - value: '5'
+              newvalue: Degraded
+            - value: '7'
+              newvalue: Bit errors found
+            - value: '9'
+              newvalue: Inconsistent
+            - value: '11'
+              newvalue: No input
+            - value: '12'
+              newvalue: Low battery
+            - value: '14'
+              newvalue: Invalid
+            - value: '15'
+              newvalue: Write-protected
+            - value: '17'
+              newvalue: Single link
+            - value: '18'
+              newvalue: Offline
+        - uuid: cff98e51139548019977a5304de9fdef
+          name: Dorado running status
+          mappings:
+            - value: '0'
+              newvalue: Unknown
+            - value: '1'
+              newvalue: Normal
+            - value: '2'
+              newvalue: Running
+            - value: '14'
+              newvalue: Pre-copy
+            - value: '16'
+              newvalue: Reconstructing
+            - value: '27'
+              newvalue: Online
+            - value: '28'
+              newvalue: Offline
+            - value: '32'
+              newvalue: Balancing
+            - value: '53'
+              newvalue: Initializing
+            - value: '106'
+              newvalue: Deleting
+            - value: '114'
+              newvalue: Erasing
+            - value: '115'
+              newvalue: Verifying
