@@ -178,7 +178,13 @@ zabbix_export:
             function disk(row) {
                 var data = states(row);
                 data.temperature = number(row.TEMPERATURE, 1);
-                data.wear = number(row.ABRASIONRATE, 0, 100);
+                // DeviceManager reports raw disk wear in parts per 10,000.
+                var wearText = label(row.ABRASIONRATE);
+                var divisor = /%$/.test(wearText) ? 1 : 100;
+                var wear = number(wearText.replace(/\s*[%‱]$/, ''), 0, 100 * divisor);
+                if (wear !== undefined) {
+                    data.wear = wear / divisor;
+                }
                 return data;
             }
 
