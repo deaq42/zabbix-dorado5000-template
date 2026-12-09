@@ -51,3 +51,13 @@
 Шаблон проверен на Zabbix 6.0.48 с имитатором DeviceManager. Совместимость с версией прошивки конкретной СХД подтверждается первым опросом. Для ошибок соединения проверьте маршрут и доверие к сертификату из процесса Zabbix server или proxy. Для ошибок API проверьте права пользователя и доступность ресурса в вашей версии DeviceManager.
 
 Ссылки на [импорт шаблонов в Zabbix 6.0](https://www.zabbix.com/documentation/6.0/en/manual/xml_export_import/templates), [Script items в Zabbix 6.0](https://www.zabbix.com/documentation/6.0/en/manual/config/items/itemtypes/script) и [Huawei OceanStor Dorado 6.1.6 REST Interface Reference](https://support.huawei.com/enterprise/en/doc/EDOC1100324309).
+
+## Дашборд Grafana
+
+[Дашборд Huawei OceanStor Dorado 5000](grafana_dorado_5000_10_4.json) для Grafana 10.4.19 отображает состояние СХД, аварии, ёмкость, производительность пулов, контроллеры, износ SSD и полки. Поддерживаются английская и русская версии шаблона.
+
+1. Установите плагин **Zabbix** версии **5.2.1** в Grafana 10.4.19 и добавьте источник данных **Zabbix** с URL `https://<адрес-Zabbix>/api_jsonrpc.php`. Для доступа к API используйте учётную запись с правами чтения нужных групп узлов.
+2. Откройте **Dashboards → New → Import**, загрузите JSON и выберите источник данных Zabbix.
+3. В верхней части дашборда выберите **Группа Zabbix** и **СХД**. Чтобы получать IOPS, пропускную способность и задержку, задайте `{$DORADO.PERF.ENABLED}=1` на узле Zabbix.
+
+[Совместимость плагина Zabbix 5.2.1 с Grafana](https://github.com/grafana/grafana-zabbix/blob/v5.2.1/src/plugin.json#L66-L70).

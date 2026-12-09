@@ -1,0 +1,4599 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_ZABBIX",
+      "label": "Zabbix",
+      "type": "datasource",
+      "pluginId": "alexanderzobnin-zabbix-datasource",
+      "pluginName": "Zabbix"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.19"
+    },
+    {
+      "type": "datasource",
+      "id": "alexanderzobnin-zabbix-datasource",
+      "name": "Zabbix",
+      "version": "5.2.1"
+    }
+  ],
+  "id": null,
+  "uid": "dorado-5000-rest",
+  "title": "Huawei OceanStor Dorado 5000",
+  "description": "Мониторинг Huawei OceanStor Dorado 5000 через Zabbix и DeviceManager REST API.",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "graphTooltip": 1,
+  "tags": [
+    "zabbix",
+    "huawei",
+    "dorado",
+    "storage"
+  ],
+  "refresh": "2m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "2m",
+      "5m",
+      "15m",
+      "30m",
+      "1h"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "group",
+        "label": "Группа Zabbix",
+        "type": "query",
+        "datasource": {
+          "type": "alexanderzobnin-zabbix-datasource",
+          "uid": "${DS_ZABBIX}"
+        },
+        "query": {
+          "queryType": "group",
+          "group": "/.*/"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "current": {},
+        "regex": "",
+        "hide": 0
+      },
+      {
+        "name": "host",
+        "label": "СХД",
+        "type": "query",
+        "datasource": {
+          "type": "alexanderzobnin-zabbix-datasource",
+          "uid": "${DS_ZABBIX}"
+        },
+        "query": {
+          "queryType": "host",
+          "group": "$group",
+          "host": "/.*/"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "current": {},
+        "regex": "",
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Обзор СХД",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "REST API",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 0,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Недоступен",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Доступен",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: REST API availability|Dorado: Доступность REST API)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Состояние СХД",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 4,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Неисправность",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Риск отказа",
+                  "color": "orange",
+                  "index": 3
+                },
+                "4": {
+                  "text": "Частичный отказ",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Деградация",
+                  "color": "orange",
+                  "index": 5
+                },
+                "7": {
+                  "text": "Битовые ошибки",
+                  "color": "orange",
+                  "index": 6
+                },
+                "9": {
+                  "text": "Несогласованность",
+                  "color": "orange",
+                  "index": 7
+                },
+                "11": {
+                  "text": "Нет питания",
+                  "color": "red",
+                  "index": 8
+                },
+                "12": {
+                  "text": "Низкий заряд",
+                  "color": "orange",
+                  "index": 9
+                },
+                "14": {
+                  "text": "Недействителен",
+                  "color": "red",
+                  "index": 10
+                },
+                "15": {
+                  "text": "Защита от записи",
+                  "color": "orange",
+                  "index": 11
+                },
+                "17": {
+                  "text": "Один канал",
+                  "color": "orange",
+                  "index": 12
+                },
+                "18": {
+                  "text": "Отключён",
+                  "color": "red",
+                  "index": 13
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: System health|Dorado: Состояние СХД)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Рабочий статус",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 8,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Работает",
+                  "color": "green",
+                  "index": 2
+                },
+                "14": {
+                  "text": "Предкопирование",
+                  "color": "blue",
+                  "index": 3
+                },
+                "16": {
+                  "text": "Восстановление",
+                  "color": "blue",
+                  "index": 4
+                },
+                "27": {
+                  "text": "В сети",
+                  "color": "green",
+                  "index": 5
+                },
+                "28": {
+                  "text": "Не в сети",
+                  "color": "red",
+                  "index": 6
+                },
+                "32": {
+                  "text": "Балансировка",
+                  "color": "blue",
+                  "index": 7
+                },
+                "53": {
+                  "text": "Инициализация",
+                  "color": "blue",
+                  "index": 8
+                },
+                "106": {
+                  "text": "Удаление",
+                  "color": "orange",
+                  "index": 9
+                },
+                "114": {
+                  "text": "Стирание",
+                  "color": "blue",
+                  "index": 10
+                },
+                "115": {
+                  "text": "Проверка",
+                  "color": "blue",
+                  "index": 11
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: System running status|Dorado: Рабочий статус СХД)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Активные события",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 12,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Active alarms|Dorado: Активные аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Критические аварии",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 16,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Critical alarms|Dorado: Критические аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Серьёзные аварии",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 4,
+        "x": 20,
+        "y": 1,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "orange"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Major alarms|Dorado: Серьёзные аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Имя СХД",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 6,
+        "x": 0,
+        "y": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(?!Time$).+/"
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Device name|Dorado: Имя СХД)$/"
+          },
+          "queryType": "2",
+          "mode": 2,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Модель",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 6,
+        "x": 6,
+        "y": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(?!Time$).+/"
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Model|Dorado: Модель СХД)$/"
+          },
+          "queryType": "2",
+          "mode": 2,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Версия прошивки",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 6,
+        "x": 12,
+        "y": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(?!Time$).+/"
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Firmware|Dorado: Версия прошивки СХД)$/"
+          },
+          "queryType": "2",
+          "mode": 2,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Диагностика REST API",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 6,
+        "x": 18,
+        "y": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^(?!Time$).+/"
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: REST collection diagnostics|Dorado: Диагностика опроса REST API)$/"
+          },
+          "queryType": "2",
+          "mode": 2,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Аварии DeviceManager",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Активные аварии по уровням",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 14,
+        "x": 0,
+        "y": 10,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Active alarms|Dorado: Активные аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Всего"
+              ],
+              "text": "setAlias(Всего)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "B",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Critical alarms|Dorado: Критические аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Критические"
+              ],
+              "text": "setAlias(Критические)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "C",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Major alarms|Dorado: Серьёзные аварии)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Серьёзные"
+              ],
+              "text": "setAlias(Серьёзные)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "D",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Warning alarms|Dorado: Предупреждения СХД)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Предупреждения"
+              ],
+              "text": "setAlias(Предупреждения)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "E",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Alarms with unknown severity|Dorado: Аварии с неизвестной серьёзностью)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Неизвестный уровень"
+              ],
+              "text": "setAlias(Неизвестный уровень)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Сведения об активных авариях",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 10,
+        "x": 14,
+        "y": 10,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "displayName": "Сообщение DeviceManager",
+          "custom": {
+            "inspect": true
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "No warning, major, critical or unknown alarms": {
+                  "text": "Нет предупреждений и аварий",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "lg",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: Active alarm details|Dorado: Сведения об активных авариях)$/"
+          },
+          "queryType": "2",
+          "mode": 2,
+          "functions": [],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "mode": "reduceFields",
+            "reducers": [
+              "lastNotNull"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Ёмкость СХД и пулов",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Ёмкость СХД",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 0,
+        "y": 18,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: System total capacity|Dorado: Общая ёмкость СХД)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Общая"
+              ],
+              "text": "setAlias(Общая)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "B",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Dorado: System used capacity|Dorado: Занятая ёмкость СХД)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Занятая"
+              ],
+              "text": "setAlias(Занятая)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "bargauge",
+      "title": "Заполнение пулов",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 12,
+        "y": 18,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "orange"
+              },
+              {
+                "value": 90,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Used capacity percentage|Пул хранения .+: Заполнение)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity percentage|: Заполнение)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity percentage|: Заполнение)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ],
+      "description": "Цветовые пороги соответствуют настройкам шаблона по умолчанию, 80% и 90%."
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Ёмкость пулов",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 14,
+        "x": 0,
+        "y": 25,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Total capacity|Пул хранения .+: Общая ёмкость)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Total capacity|: Общая ёмкость)$/",
+                "$1 · Общая"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Total capacity|: Общая ёмкость)$/, $1 · Общая)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "B",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Used capacity|Пул хранения .+: Занятая ёмкость)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity|: Занятая ёмкость)$/",
+                "$1 · Занятая"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity|: Занятая ёмкость)$/, $1 · Занятая)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        },
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "C",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Free capacity|Пул хранения .+: Свободная ёмкость)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Free capacity|: Свободная ёмкость)$/",
+                "$1 · Свободная"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Free capacity|: Свободная ёмкость)$/, $1 · Свободная)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Динамика заполнения пулов",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 10,
+        "x": 14,
+        "y": 25,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Used capacity percentage|Пул хранения .+: Заполнение)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity percentage|: Заполнение)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Used capacity percentage|: Заполнение)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "state-timeline",
+      "title": "Состояние пулов",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 0,
+        "y": 33,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Неисправность",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Риск отказа",
+                  "color": "orange",
+                  "index": 3
+                },
+                "4": {
+                  "text": "Частичный отказ",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Деградация",
+                  "color": "orange",
+                  "index": 5
+                },
+                "7": {
+                  "text": "Битовые ошибки",
+                  "color": "orange",
+                  "index": 6
+                },
+                "9": {
+                  "text": "Несогласованность",
+                  "color": "orange",
+                  "index": 7
+                },
+                "11": {
+                  "text": "Нет питания",
+                  "color": "red",
+                  "index": 8
+                },
+                "12": {
+                  "text": "Низкий заряд",
+                  "color": "orange",
+                  "index": 9
+                },
+                "14": {
+                  "text": "Недействителен",
+                  "color": "red",
+                  "index": 10
+                },
+                "15": {
+                  "text": "Защита от записи",
+                  "color": "orange",
+                  "index": 11
+                },
+                "17": {
+                  "text": "Один канал",
+                  "color": "orange",
+                  "index": 12
+                },
+                "18": {
+                  "text": "Отключён",
+                  "color": "red",
+                  "index": 13
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Health status|Пул хранения .+: Состояние)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Health status|: Состояние)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Health status|: Состояние)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "state-timeline",
+      "title": "Рабочий статус пулов",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 12,
+        "y": 33,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Работает",
+                  "color": "green",
+                  "index": 2
+                },
+                "14": {
+                  "text": "Предкопирование",
+                  "color": "blue",
+                  "index": 3
+                },
+                "16": {
+                  "text": "Восстановление",
+                  "color": "blue",
+                  "index": 4
+                },
+                "27": {
+                  "text": "В сети",
+                  "color": "green",
+                  "index": 5
+                },
+                "28": {
+                  "text": "Не в сети",
+                  "color": "red",
+                  "index": 6
+                },
+                "32": {
+                  "text": "Балансировка",
+                  "color": "blue",
+                  "index": 7
+                },
+                "53": {
+                  "text": "Инициализация",
+                  "color": "blue",
+                  "index": 8
+                },
+                "106": {
+                  "text": "Удаление",
+                  "color": "orange",
+                  "index": 9
+                },
+                "114": {
+                  "text": "Стирание",
+                  "color": "blue",
+                  "index": 10
+                },
+                "115": {
+                  "text": "Проверка",
+                  "color": "blue",
+                  "index": 11
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Running status|Пул хранения .+: Рабочий статус)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Running status|: Рабочий статус)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Running status|: Рабочий статус)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Контроллеры",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Загрузка ЦП",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 0,
+        "y": 39,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Controller .+: CPU utilization|Контроллер .+: Загрузка ЦП)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Controller |Контроллер )(.+)(?:: CPU utilization|: Загрузка ЦП)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Controller |Контроллер )(.+)(?:: CPU utilization|: Загрузка ЦП)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Использование памяти",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 8,
+        "y": 39,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Controller .+: Memory utilization|Контроллер .+: Использование памяти)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Controller |Контроллер )(.+)(?:: Memory utilization|: Использование памяти)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Controller |Контроллер )(.+)(?:: Memory utilization|: Использование памяти)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Температура контроллеров",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 16,
+        "y": 39,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "celsius",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Controller .+: Temperature|Контроллер .+: Температура)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Controller |Контроллер )(.+)(?:: Temperature|: Температура)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Controller |Контроллер )(.+)(?:: Temperature|: Температура)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "state-timeline",
+      "title": "Состояние контроллеров",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 0,
+        "y": 46,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Неисправность",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Риск отказа",
+                  "color": "orange",
+                  "index": 3
+                },
+                "4": {
+                  "text": "Частичный отказ",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Деградация",
+                  "color": "orange",
+                  "index": 5
+                },
+                "7": {
+                  "text": "Битовые ошибки",
+                  "color": "orange",
+                  "index": 6
+                },
+                "9": {
+                  "text": "Несогласованность",
+                  "color": "orange",
+                  "index": 7
+                },
+                "11": {
+                  "text": "Нет питания",
+                  "color": "red",
+                  "index": 8
+                },
+                "12": {
+                  "text": "Низкий заряд",
+                  "color": "orange",
+                  "index": 9
+                },
+                "14": {
+                  "text": "Недействителен",
+                  "color": "red",
+                  "index": 10
+                },
+                "15": {
+                  "text": "Защита от записи",
+                  "color": "orange",
+                  "index": 11
+                },
+                "17": {
+                  "text": "Один канал",
+                  "color": "orange",
+                  "index": 12
+                },
+                "18": {
+                  "text": "Отключён",
+                  "color": "red",
+                  "index": 13
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Controller .+: Health status|Контроллер .+: Состояние)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Controller |Контроллер )(.+)(?:: Health status|: Состояние)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Controller |Контроллер )(.+)(?:: Health status|: Состояние)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "state-timeline",
+      "title": "Рабочий статус контроллеров",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 12,
+        "y": 46,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Работает",
+                  "color": "green",
+                  "index": 2
+                },
+                "14": {
+                  "text": "Предкопирование",
+                  "color": "blue",
+                  "index": 3
+                },
+                "16": {
+                  "text": "Восстановление",
+                  "color": "blue",
+                  "index": 4
+                },
+                "27": {
+                  "text": "В сети",
+                  "color": "green",
+                  "index": 5
+                },
+                "28": {
+                  "text": "Не в сети",
+                  "color": "red",
+                  "index": 6
+                },
+                "32": {
+                  "text": "Балансировка",
+                  "color": "blue",
+                  "index": 7
+                },
+                "53": {
+                  "text": "Инициализация",
+                  "color": "blue",
+                  "index": 8
+                },
+                "106": {
+                  "text": "Удаление",
+                  "color": "orange",
+                  "index": 9
+                },
+                "114": {
+                  "text": "Стирание",
+                  "color": "blue",
+                  "index": 10
+                },
+                "115": {
+                  "text": "Проверка",
+                  "color": "blue",
+                  "index": 11
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Controller .+: Running status|Контроллер .+: Рабочий статус)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Controller |Контроллер )(.+)(?:: Running status|: Рабочий статус)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Controller |Контроллер )(.+)(?:: Running status|: Рабочий статус)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "row",
+      "title": "Диски SSD",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 29,
+      "type": "bargauge",
+      "title": "Износ SSD",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 0,
+        "y": 52,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "minVizHeight": 16,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Disk .+: SSD wear|Диск .+: Износ SSD)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Disk |Диск )(.+)(?:: SSD wear|: Износ SSD)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Disk |Диск )(.+)(?:: SSD wear|: Износ SSD)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ],
+      "description": "Последний процент износа, который передала СХД для каждого SSD."
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Динамика износа SSD",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 8,
+        "y": 52,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Disk .+: SSD wear|Диск .+: Износ SSD)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Disk |Диск )(.+)(?:: SSD wear|: Износ SSD)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Disk |Диск )(.+)(?:: SSD wear|: Износ SSD)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Температура SSD",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 16,
+        "y": 52,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "celsius",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Disk .+: Temperature|Диск .+: Температура)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Disk |Диск )(.+)(?:: Temperature|: Температура)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Disk |Диск )(.+)(?:: Temperature|: Температура)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "state-timeline",
+      "title": "Состояние дисков",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 0,
+        "y": 61,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Неисправность",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Риск отказа",
+                  "color": "orange",
+                  "index": 3
+                },
+                "4": {
+                  "text": "Частичный отказ",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Деградация",
+                  "color": "orange",
+                  "index": 5
+                },
+                "7": {
+                  "text": "Битовые ошибки",
+                  "color": "orange",
+                  "index": 6
+                },
+                "9": {
+                  "text": "Несогласованность",
+                  "color": "orange",
+                  "index": 7
+                },
+                "11": {
+                  "text": "Нет питания",
+                  "color": "red",
+                  "index": 8
+                },
+                "12": {
+                  "text": "Низкий заряд",
+                  "color": "orange",
+                  "index": 9
+                },
+                "14": {
+                  "text": "Недействителен",
+                  "color": "red",
+                  "index": 10
+                },
+                "15": {
+                  "text": "Защита от записи",
+                  "color": "orange",
+                  "index": 11
+                },
+                "17": {
+                  "text": "Один канал",
+                  "color": "orange",
+                  "index": 12
+                },
+                "18": {
+                  "text": "Отключён",
+                  "color": "red",
+                  "index": 13
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Disk .+: Health status|Диск .+: Состояние)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Disk |Диск )(.+)(?:: Health status|: Состояние)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Disk |Диск )(.+)(?:: Health status|: Состояние)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "state-timeline",
+      "title": "Рабочий статус дисков",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 12,
+        "y": 61,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Работает",
+                  "color": "green",
+                  "index": 2
+                },
+                "14": {
+                  "text": "Предкопирование",
+                  "color": "blue",
+                  "index": 3
+                },
+                "16": {
+                  "text": "Восстановление",
+                  "color": "blue",
+                  "index": 4
+                },
+                "27": {
+                  "text": "В сети",
+                  "color": "green",
+                  "index": 5
+                },
+                "28": {
+                  "text": "Не в сети",
+                  "color": "red",
+                  "index": 6
+                },
+                "32": {
+                  "text": "Балансировка",
+                  "color": "blue",
+                  "index": 7
+                },
+                "53": {
+                  "text": "Инициализация",
+                  "color": "blue",
+                  "index": 8
+                },
+                "106": {
+                  "text": "Удаление",
+                  "color": "orange",
+                  "index": 9
+                },
+                "114": {
+                  "text": "Стирание",
+                  "color": "blue",
+                  "index": 10
+                },
+                "115": {
+                  "text": "Проверка",
+                  "color": "blue",
+                  "index": 11
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Disk .+: Running status|Диск .+: Рабочий статус)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Disk |Диск )(.+)(?:: Running status|: Рабочий статус)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Disk |Диск )(.+)(?:: Running status|: Рабочий статус)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "row",
+      "title": "Полки",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 35,
+      "type": "state-timeline",
+      "title": "Состояние полок",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 0,
+        "y": 71,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Неисправность",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Риск отказа",
+                  "color": "orange",
+                  "index": 3
+                },
+                "4": {
+                  "text": "Частичный отказ",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Деградация",
+                  "color": "orange",
+                  "index": 5
+                },
+                "7": {
+                  "text": "Битовые ошибки",
+                  "color": "orange",
+                  "index": 6
+                },
+                "9": {
+                  "text": "Несогласованность",
+                  "color": "orange",
+                  "index": 7
+                },
+                "11": {
+                  "text": "Нет питания",
+                  "color": "red",
+                  "index": 8
+                },
+                "12": {
+                  "text": "Низкий заряд",
+                  "color": "orange",
+                  "index": 9
+                },
+                "14": {
+                  "text": "Недействителен",
+                  "color": "red",
+                  "index": 10
+                },
+                "15": {
+                  "text": "Защита от записи",
+                  "color": "orange",
+                  "index": 11
+                },
+                "17": {
+                  "text": "Один канал",
+                  "color": "orange",
+                  "index": 12
+                },
+                "18": {
+                  "text": "Отключён",
+                  "color": "red",
+                  "index": 13
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Enclosure .+: Health status|Полка .+: Состояние)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Enclosure |Полка )(.+)(?:: Health status|: Состояние)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Enclosure |Полка )(.+)(?:: Health status|: Состояние)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "state-timeline",
+      "title": "Рабочий статус полок",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 12,
+        "x": 12,
+        "y": 71,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Неизвестно",
+                  "color": "gray",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Норма",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Работает",
+                  "color": "green",
+                  "index": 2
+                },
+                "14": {
+                  "text": "Предкопирование",
+                  "color": "blue",
+                  "index": 3
+                },
+                "16": {
+                  "text": "Восстановление",
+                  "color": "blue",
+                  "index": 4
+                },
+                "27": {
+                  "text": "В сети",
+                  "color": "green",
+                  "index": 5
+                },
+                "28": {
+                  "text": "Не в сети",
+                  "color": "red",
+                  "index": 6
+                },
+                "32": {
+                  "text": "Балансировка",
+                  "color": "blue",
+                  "index": 7
+                },
+                "53": {
+                  "text": "Инициализация",
+                  "color": "blue",
+                  "index": 8
+                },
+                "106": {
+                  "text": "Удаление",
+                  "color": "orange",
+                  "index": 9
+                },
+                "114": {
+                  "text": "Стирание",
+                  "color": "blue",
+                  "index": 10
+                },
+                "115": {
+                  "text": "Проверка",
+                  "color": "blue",
+                  "index": 11
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 76,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Enclosure .+: Running status|Полка .+: Рабочий статус)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Enclosure |Полка )(.+)(?:: Running status|: Рабочий статус)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Enclosure |Полка )(.+)(?:: Running status|: Рабочий статус)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "false",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "row",
+      "title": "Производительность пулов",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 38,
+      "type": "timeseries",
+      "title": "IOPS",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 0,
+        "y": 77,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "suffix: IOPS",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: IOPS|Пул хранения .+: Операции ввода-вывода в секунду)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: IOPS|: Операции ввода-вывода в секунду)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: IOPS|: Операции ввода-вывода в секунду)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ],
+      "description": "Данные появляются после включения {$DORADO.PERF.ENABLED} на узле Zabbix."
+    },
+    {
+      "id": 39,
+      "type": "timeseries",
+      "title": "Пропускная способность",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 8,
+        "y": 77,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "suffix: MB/s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: I\\/O bandwidth|Пул хранения .+: Пропускная способность ввода-вывода)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: I\\/O bandwidth|: Пропускная способность ввода-вывода)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: I\\/O bandwidth|: Пропускная способность ввода-вывода)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Средняя задержка ввода-вывода",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "gridPos": {
+        "w": 8,
+        "x": 16,
+        "y": 77,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "schema": 12,
+          "refId": "A",
+          "group": {
+            "filter": "$group"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/^(Storage pool .+: Average I\\/O latency|Пул хранения .+: Средняя задержка ввода-вывода)$/"
+          },
+          "queryType": "0",
+          "mode": 0,
+          "functions": [
+            {
+              "def": {
+                "name": "replaceAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/^.*(?:Storage pool |Пул хранения )(.+)(?:: Average I\\/O latency|: Средняя задержка ввода-вывода)$/",
+                "$1"
+              ],
+              "text": "replaceAlias(/^.*(?:Storage pool |Пул хранения )(.+)(?:: Average I\\/O latency|: Средняя задержка ввода-вывода)$/, $1)"
+            }
+          ],
+          "options": {
+            "disableDataAlignment": true,
+            "showDisabledItems": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false,
+            "skipEmptyValues": false,
+            "count": false
+          },
+          "resultFormat": "time_series",
+          "textFilter": ""
+        }
+      ]
+    }
+  ]
+}
